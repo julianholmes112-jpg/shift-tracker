@@ -48,6 +48,8 @@ button.del{background:transparent;color:var(--warn);border:1px solid #4a2a2e}
 .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#263241;color:var(--muted);margin-left:6px;vertical-align:middle}
 .tag.hol{background:#173a2c;color:var(--good)}
 .tag.fut{background:#3a2e12;color:var(--accent)}
+.tag.sick{background:#3a1d22;color:var(--warn)}
+.bands{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .weeknav button{width:48px;margin:0}
 .weeknav div{text-align:center;font-weight:700}
@@ -163,6 +165,48 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
   </div>
 </section>
 
+<!-- ============ SICKNESS ============ -->
+<section class="view" id="v-sick">
+  <div class="card">
+    <h2>Company sick pay</h2>
+    <div class="note on" id="kNoStart">Add your employment start date in Settings. Your company sick pay depends on how long you have worked there.</div>
+    <div class="bar"><i id="kBar"></i></div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><div class="k">Left</div><div class="v good" id="kLeft"></div><div class="muted" id="kLeftD"></div></div>
+      <div class="stat"><div class="k">Used (last 12 months)</div><div class="v" id="kUsed"></div><div class="muted" id="kUsedD"></div></div>
+      <div class="stat"><div class="k">Entitlement now</div><div class="v" id="kEnt"></div><div class="muted" id="kEntD"></div></div>
+      <div class="stat"><div class="k">Waiting days if off sick today</div><div class="v" id="kWait"></div></div>
+    </div>
+    <p class="muted" id="kExplain" style="margin:12px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <h2>Days coming back</h2>
+    <p class="muted" style="margin-top:0">Company-paid days drop out of the 12-month window a year after you were off.</p>
+    <ul class="list" id="kDrop"></ul>
+  </div>
+
+  <div class="card">
+    <h2 id="kFormTitle">Log sickness</h2>
+    <div class="row">
+      <div><label for="kFrom">First day off</label><input type="date" id="kFrom"></div>
+      <div><label for="kTo">Last day off</label><input type="date" id="kTo"></div>
+    </div>
+    <div class="muted" style="margin-top:6px">Leave the last day empty if you're still off.</div>
+    <label for="kNote">Note (optional)</label>
+    <input type="text" id="kNote" placeholder="e.g. Flu" maxlength="60">
+    <div class="note info on" id="kPreview"></div>
+    <div class="note" id="kWarn"></div>
+    <button id="btnAddSick">Add absence</button>
+    <button class="ghost" id="btnCancelSick" style="display:none">Cancel</button>
+  </div>
+
+  <div class="card">
+    <h2>Absences</h2>
+    <ul class="list" id="kList"></ul>
+  </div>
+</section>
+
 <!-- ============ SETTINGS ============ -->
 <section class="view" id="v-set">
   <div class="card">
@@ -184,13 +228,25 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
     <div class="days" id="sDays"></div>
   </div>
   <div class="card">
+    <h2>Sick pay</h2>
+    <label for="sStart" style="margin-top:0">Employment start date</label>
+    <input type="date" id="sStart">
+    <div class="row">
+      <div><label for="sWait">Waiting days</label><input type="number" id="sWait" inputmode="numeric" step="1" min="0" max="10"></div>
+      <div></div>
+    </div>
+    <label style="margin-top:14px">Weeks of company sick pay, by length of service</label>
+    <div class="bands" id="sBands"></div>
+    <div class="note info on" id="sSickInfo"></div>
+  </div>
+  <div class="card">
     <h2>Backup</h2>
     <p class="muted" style="margin-top:0">Your entries live only on this phone. Save a backup now and then (to Files or iCloud Drive) so a new phone doesn't lose them.</p>
     <button class="ghost" id="btnExport">Save backup</button>
     <button class="ghost" id="btnImport">Restore from backup</button>
     <input type="file" id="importFile" accept="application/json,.json" style="display:none">
   </div>
-  <p class="muted" style="text-align:center">Rules: shifts of 6 hours or more lose 30 min unpaid break. Overtime at 1.5× after contract hours each week. Holiday year 1 April – 31 March: 33 days, 3 kept for 25 Dec, 26 Dec and 1 Jan.</p>
+  <p class="muted" style="text-align:center">Rules: shifts of 6 hours or more lose 30 min unpaid break. Overtime at 1.5× after contract hours each week. Holiday year 1 April – 31 March: 33 days, 3 kept for 25 Dec, 26 Dec and 1 Jan. Sickness: waiting days at the start of each absence are SSP only, then company sick pay up to your entitlement over a rolling 12 months; waiting days don't use it up.</p>
 </section>
 </main>
 
@@ -198,24 +254,28 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
   <a data-v="shift" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Shift</a>
   <a data-v="week"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Week</a>
   <a data-v="hol"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Holiday</a>
+  <a data-v="sick"><svg viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 17.5v-6"/></svg>Sickness</a>
   <a data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
 </nav>
 
 <script>
 /* ---------- storage ---------- */
 const KEY = 'shiftTracker.v1';
-const DEFAULT_SETTINGS = {salary:'', rate:'',contract:45, holHours:9, holCounts:true, weekStart:1, workDays:[1,2,3,4,5]};
+const DEFAULT_SETTINGS = {salary:'', rate:'',contract:45, holHours:9, holCounts:true, weekStart:1, workDays:[1,2,3,4,5],
+  sickStart:'', sickWait:3, sickBands:[0,7,10,15,26]};
 const BASE_ALLOWANCE = 33, RESERVED = 3, BOUGHT_DAYS = 5, BREAK_FROM = 6, BREAK_LEN = 0.5, OT_RATE = 1.5, MAX_RUN = 10;
+// Sick pay bands start at these whole years of service; weeks for each band are in settings.sickBands.
+const BAND_FROM = [0, 2, 3, 4, 8], BAND_NAMES = ['Under 2 years', '2–3 years', '3–4 years', '4–8 years', '8 years +'], FIT_NOTE_AFTER = 7;
 
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s === 'object') return {
-      shifts: s.shifts || {}, holidays: s.holidays || [], bought: s.bought || {},
+      shifts: s.shifts || {}, holidays: s.holidays || [], bought: s.bought || {}, sickness: s.sickness || [],
       settings: Object.assign({}, DEFAULT_SETTINGS, s.settings || {})
     };
   }catch(e){}
-  return {shifts:{}, holidays:[], bought:{}, settings:Object.assign({}, DEFAULT_SETTINGS)};
+  return {shifts:{}, holidays:[], bought:{}, sickness:[], settings:Object.assign({}, DEFAULT_SETTINGS)};
 }
 let S = load();
 let savedTimer;
@@ -234,6 +294,8 @@ const pad = n => String(n).padStart(2,'0');
 const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addDays = (d,n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; };
+// Same date n years on; 29 Feb becomes 28 Feb in other years.
+const addYears = (d,n) => { const x = new Date(d.getFullYear()+n, d.getMonth(), d.getDate()); if (x.getMonth() !== d.getMonth()) x.setDate(0); return x; };
 const todayStr = () => ymd(new Date());
 const fmtD = (s, o) => pd(s).toLocaleDateString('en-GB', o || {weekday:'short', day:'numeric', month:'short'});
 const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
@@ -299,7 +361,99 @@ function weekSummary(start){
   const total = worked + holHrs;
   const contract = Number(set.contract) || 45;
   const ot = Math.max(0, total - contract);
+  const sick = sickSet();
+  rows.forEach(r => { r.sick = sick.has(r.s); });
   return {rows, worked, holHrs, total, ot, contract};
+}
+
+/* ---------- sickness rules ---------- */
+// No last day means still off: counted up to today.
+const sickEnd = a => a.to || (todayStr() > a.from ? todayStr() : a.from);
+const perWeek = () => S.settings.workDays.length || 5;
+const wdays = n => n + (n === 1 ? ' working day' : ' working days');
+function baseWait(){ const w = Number(S.settings.sickWait); return w >= 0 ? Math.floor(w) : 3; }
+function sickDates(a){
+  const out = [], end = pd(sickEnd(a));
+  for (let d = pd(a.from); d <= end; d = addDays(d,1)) if (isWorkDay(d)) out.push(ymd(d));
+  return out;
+}
+function sickSet(){
+  const set = new Set();
+  S.sickness.forEach(a => { const end = pd(sickEnd(a)); for (let d = pd(a.from); d <= end; d = addDays(d,1)) set.add(ymd(d)); });
+  return set;
+}
+// Whole months of service on date s (null without a start date).
+function serviceMonths(s){
+  const st = S.settings.sickStart; if (!st) return null;
+  const a = pd(st), d = pd(s);
+  let m = (d.getFullYear() - a.getFullYear()) * 12 + d.getMonth() - a.getMonth();
+  if (d.getDate() < a.getDate()) m--;
+  return m;
+}
+function serviceText(s){
+  const m = Math.max(0, serviceMonths(s)), y = Math.floor(m / 12), r = m % 12;
+  return (y ? y + (y === 1 ? ' year' : ' years') : '') + (y && r ? ' ' : '') + (r || !y ? r + (r === 1 ? ' month' : ' months') : '');
+}
+function bandAt(s){
+  const m = serviceMonths(s); if (m === null) return -1;
+  let i = 0; BAND_FROM.forEach((f, k) => { if (m >= f * 12) i = k; });
+  return i;
+}
+function entWeeksAt(s){ const i = bandAt(s); return i < 0 ? null : (Number(S.settings.sickBands[i]) || 0); }
+// Weeks and days, e.g. "4 wks 3 days".
+function wkd(n){
+  const pw = perWeek(), w = Math.floor(n / pw), d = n % pw;
+  return (w ? w + (w === 1 ? ' wk' : ' wks') : '') + (w && d ? ' ' : '') + (d || !w ? days(d) : '');
+}
+
+// Goes through absences in date order and works out, for each one:
+//  - waiting days: the setting (3) for every absence; but the first absence of a 12-month spell gets
+//    1 fewer after 12 months with no sickness, 2 fewer after 24, 3 fewer after 36;
+//  - company-paid days after the waiting days, while company days in the 12 months up to that day
+//    are under the entitlement (weeks for the service band on the absence's first day × working days a week);
+//  - any days left after that are SSP only.
+function sickPlan(list){
+  list = list || S.sickness;
+  const order = list.map((a, i) => ({a, i})).sort((x, y) => x.a.from < y.a.from ? -1 : x.a.from > y.a.from ? 1 : 0);
+  const paid = [], rows = {}, ends = []; let spell = null;
+  order.forEach(({a, i}) => {
+    const dates = sickDates(a), from = pd(a.from);
+    const first = !spell || a.from >= ymd(addYears(pd(spell), 1));
+    let wait = baseWait(), clean = 0;
+    if (first){
+      spell = a.from;
+      let last = '';
+      ends.forEach(e => { const x = e < a.from ? e : ymd(addDays(from, -1)); if (x > last) last = x; });
+      for (let k = 1; k <= 3; k++) if (!last || last < ymd(addYears(from, -k))) clean = k;
+      wait = Math.max(0, wait - clean);
+    }
+    ends.push(sickEnd(a));
+    const weeks = entWeeksAt(a.from), ent = weeks === null ? null : weeks * perWeek();
+    const r = {first, clean, waitFull: wait, wait: Math.min(wait, dates.length), weeks, dates, company: [], ssp: []};
+    if (ent !== null) dates.slice(wait).forEach(s => {
+      const lo = ymd(addYears(pd(s), -1));
+      const used = paid.filter(p => p > lo && p <= s).length;
+      if (used < ent){ r.company.push(s); paid.push(s); } else r.ssp.push(s);
+    });
+    rows[i] = r;
+  });
+  return {rows, paid};
+}
+function sickSummary(){
+  const today = todayStr(), plan = sickPlan();
+  const weeks = entWeeksAt(today), ent = weeks === null ? null : weeks * perWeek();
+  const lo = ymd(addYears(pd(today), -1));
+  const used = plan.paid.filter(p => p > lo && p <= today);
+  const drop = {};
+  used.forEach(p => { const k = ymd(addYears(pd(p), 1)); drop[k] = (drop[k] || 0) + 1; });
+  const offToday = S.sickness.some(a => a.from <= today && today <= sickEnd(a));
+  const waitToday = offToday ? null : sickPlan(S.sickness.concat([{from: today, to: today}])).rows[S.sickness.length].waitFull;
+  let step = null;
+  if (weeks !== null) for (let k = bandAt(today) + 1; k < BAND_FROM.length; k++){
+    const w = Number(S.settings.sickBands[k]) || 0;
+    if (w !== weeks){ step = {date: ymd(addYears(pd(S.settings.sickStart), BAND_FROM[k])), weeks: w}; break; }
+  }
+  return {plan, weeks, ent, used: used.length, left: ent === null ? null : Math.max(0, ent - used.length), drop, waitToday, step};
 }
 
 /* ---------- header ---------- */
@@ -365,7 +519,7 @@ function renderWeek(){
     $('#wPayNote').textContent = 'Add your salary in Settings to see pay.';
   }
   $('#wDays').innerHTML = w.rows.map(r => {
-    const tags = (r.holDays ? `<span class="tag hol">Holiday${r.holDays === 0.5 ? ' ½' : ''}</span>` : '') + (r.reserved ? '<span class="tag hol">Pre-booked</span>' : '');
+    const tags = (r.holDays ? `<span class="tag hol">Holiday${r.holDays === 0.5 ? ' ½' : ''}</span>` : '') + (r.reserved ? '<span class="tag hol">Pre-booked</span>' : '') + (r.sick ? '<span class="tag sick">Sick</span>' : '');
     const right = r.c ? `<b>${hm(r.c.paid)}</b>` : (r.h && S.settings.holCounts ? `<span class="muted">${hm(r.h)}</span>` : '<span class="muted">–</span>');
     const sub = r.c ? `<div class="muted">${S.shifts[r.s].start} – ${S.shifts[r.s].end}${r.c.brk ? ' · 30m break' : ''}</div>` : '';
     return `<li class="tap" data-d="${r.s}"><div><b>${fmtD(r.s, {weekday:'short', day:'numeric'})}</b>${tags}${sub}</div>${right}</li>`;
@@ -427,6 +581,89 @@ function previewHoliday(){
   warn.classList.toggle('on', warnings.length > 0);
 }
 
+/* ---------- sickness view ---------- */
+let sickEdit = -1;
+const longD = s => fmtD(s, {day:'numeric', month:'short', year:'numeric'});
+function renderSick(){
+  const sm = sickSummary(), has = sm.ent !== null, today = todayStr();
+  $('#kNoStart').classList.toggle('on', !has);
+  $('#kEnt').textContent = has ? sm.weeks + (sm.weeks === 1 ? ' week' : ' weeks') : '–';
+  $('#kEntD').textContent = has ? wdays(sm.ent) : '';
+  $('#kUsed').textContent = wkd(sm.used);
+  $('#kUsedD').textContent = has ? `${sm.used} of ${sm.ent} days` : days(sm.used);
+  $('#kLeft').textContent = has ? wkd(sm.left) : '–';
+  $('#kLeft').className = 'v ' + (has && sm.left === 0 ? 'bad' : 'good');
+  $('#kLeftD').textContent = has ? days(sm.left) : '';
+  $('#kWait').textContent = sm.waitToday === null ? 'Off now' : days(sm.waitToday);
+  $('#kBar').style.width = (has && sm.ent ? Math.min(100, sm.used / sm.ent * 100) : 0) + '%';
+  $('#kExplain').textContent = (has
+    ? `${sm.weeks} weeks (${wdays(sm.ent)}) with ${serviceText(today)} service, counted over the last 12 months.`
+      + (sm.step ? ` Goes up to ${sm.step.weeks} weeks on ${longD(sm.step.date)}.` : '') + ' Waiting days are SSP only and don\'t use it up.'
+    : '') + (S.sickness.length ? '' : ' Log any sick days from the last 3 years too: your waiting days depend on them.');
+  // Group drop-out dates into runs (gaps of up to 3 days, i.e. over a weekend).
+  const runs = [];
+  Object.keys(sm.drop).sort().forEach(k => {
+    const r = runs[runs.length - 1];
+    if (r && Math.round((pd(k) - pd(r.to)) / 864e5) <= 3){ r.to = k; r.n += sm.drop[k]; } else runs.push({from: k, to: k, n: sm.drop[k]});
+  });
+  $('#kDrop').innerHTML = runs.length ? runs.map(r => `<li><b>${r.from === r.to ? longD(r.from) : fmtD(r.from, {day:'numeric', month:'short'}) + ' – ' + longD(r.to)}</b><b class="good">+${days(r.n)}</b></li>`).join('')
+    : '<li class="muted">No company sick pay used in the last 12 months.</li>';
+  const items = S.sickness.map((a, i) => ({a, i, r: sm.plan.rows[i]})).sort((x, y) => x.a.from < y.a.from ? 1 : -1);
+  $('#kList').innerHTML = items.length ? items.map(({a, i, r}) => {
+    const end = sickEnd(a);
+    const range = a.from === end ? fmtD(a.from, {weekday:'short', day:'numeric', month:'short', year:'numeric'})
+      : (a.from.slice(0, 4) === end.slice(0, 4) ? fmtD(a.from, {day:'numeric', month:'short'}) : longD(a.from)) + ' – ' + longD(end);
+    const tag = !a.to ? '<span class="tag sick">Still off</span>' : (a.from > today ? '<span class="tag fut">Future</span>' : '');
+    let line = `${wdays(r.dates.length)} · ${r.wait} SSP (waiting)`;
+    if (r.weeks === null) line += ' · add start date in Settings';
+    else if (r.weeks === 0) line += r.ssp.length ? ` · ${r.ssp.length} SSP (no company sick pay yet)` : '';
+    else line += ` · <span class="good">${r.company.length} company</span>` + (r.ssp.length ? ` · <span class="bad">${r.ssp.length} SSP (allowance used up)</span>` : '');
+    const why = r.first && r.clean ? `<div class="muted">${r.waitFull} waiting days: no sickness in the ${r.clean * 12} months before</div>` : '';
+    return `<li class="tap" data-k="${i}"><div><b>${range}</b>${tag}<div class="muted">${line}${a.note ? ' · ' + esc(a.note) : ''}</div>${why}</div><button class="del small" data-kdel="${i}">Delete</button></li>`;
+  }).join('') : '<li class="muted">No sickness logged.</li>';
+  previewSick();
+}
+function draftSick(){
+  const from = $('#kFrom').value; if (!from) return null;
+  let to = $('#kTo').value; if (to && to < from) to = from;
+  return {from, to, note: $('#kNote').value.trim()};
+}
+function previewSick(){
+  const a = draftSick(), prev = $('#kPreview'), warn = $('#kWarn');
+  if (!a){ prev.textContent = 'Pick the first day you were off sick.'; warn.classList.remove('on'); return; }
+  const list = S.sickness.slice(); let idx;
+  if (sickEdit >= 0){ list[sickEdit] = a; idx = sickEdit; } else { list.push(a); idx = list.length - 1; }
+  const r = sickPlan(list).rows[idx];
+  let msg = `${wdays(r.dates.length)}${a.to ? '' : ' so far'}: ${r.wait} waiting (SSP only)`;
+  if (r.weeks === null) msg += '. Add your start date in Settings to work out company sick pay.';
+  else if (r.weeks === 0) msg += ', then SSP only: no company sick pay at this length of service.';
+  else msg += `, ${r.company.length} company sick pay` + (r.ssp.length ? `, ${r.ssp.length} SSP only (company sick pay used up)` : '') + '.';
+  prev.textContent = msg;
+  const warnings = [], end = sickEnd(a);
+  let cal = 0; for (let d = pd(a.from); d <= pd(end); d = addDays(d,1)) cal++;
+  if (cal > FIT_NOTE_AFTER) warnings.push(`Off more than ${FIT_NOTE_AFTER} days: you need a fit note, or company sick pay can be withheld.`);
+  if (S.sickness.some((b, j) => j !== sickEdit && b.from <= end && a.from <= sickEnd(b))) warnings.push('This overlaps an absence you have already logged.');
+  warn.innerHTML = warnings.map(esc).join('<br>');
+  warn.classList.toggle('on', warnings.length > 0);
+}
+function resetSickForm(){
+  sickEdit = -1;
+  ['#kFrom', '#kTo', '#kNote'].forEach(q => { $(q).value = ''; });
+  $('#btnAddSick').textContent = 'Add absence';
+  $('#btnCancelSick').style.display = 'none';
+  $('#kFormTitle').textContent = 'Log sickness';
+  previewSick();
+}
+function editSick(i){
+  const a = S.sickness[i]; sickEdit = i;
+  $('#kFrom').value = a.from; $('#kTo').value = a.to || ''; $('#kNote').value = a.note || '';
+  $('#btnAddSick').textContent = 'Save changes';
+  $('#btnCancelSick').style.display = 'block';
+  $('#kFormTitle').textContent = 'Edit absence';
+  previewSick();
+  $('#kFormTitle').closest('.card').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
 /* ---------- settings ---------- */
 // Hourly rate = annual salary ÷ (contract hours × 52 weeks). Falls back to an old typed-in rate.
 function hourlyRate(){
@@ -450,6 +687,16 @@ function renderSettings(){
   $('#sWeekStart').value = String(s.weekStart);
   const order = [1,2,3,4,5,6,0], names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   $('#sDays').innerHTML = order.map(d => `<label><input type="checkbox" data-wd="${d}"${s.workDays.includes(d) ? ' checked' : ''}>${names[d]}</label>`).join('');
+  $('#sStart').value = s.sickStart;
+  $('#sWait').value = s.sickWait;
+  $('#sBands').innerHTML = BAND_NAMES.map((n, i) => `<div><label for="sBand${i}">${n}</label><input type="number" id="sBand${i}" data-band="${i}" inputmode="numeric" step="1" min="0" value="${Number(s.sickBands[i]) || 0}"></div>`).join('');
+  renderSickInfo();
+}
+function renderSickInfo(){
+  const t = todayStr(), w = entWeeksAt(t);
+  $('#sSickInfo').textContent = w === null
+    ? 'Enter your employment start date (it is on your contract). It stays on this phone only.'
+    : `Today: ${serviceText(t)} service, so ${w} weeks (${wdays(w * perWeek())}) of company sick pay. The weeks change by themselves on each work anniversary. Waiting days are cut for a first absence after 12, 24 or 36 months with no sickness.`;
 }
 function exportData(){
   const name = 'shift-tracker-backup-' + todayStr() + '.json';
@@ -467,8 +714,10 @@ function importData(file){
     try{
       const d = JSON.parse(r.result);
       if (!d || typeof d.shifts !== 'object' || !Array.isArray(d.holidays)) throw 0;
-      if (!confirm(`Replace everything on this phone with the backup (${Object.keys(d.shifts).length} shifts, ${d.holidays.length} holidays)?`)) return;
-      S = {shifts:d.shifts, holidays:d.holidays, bought:d.bought || {}, settings:Object.assign({}, DEFAULT_SETTINGS, d.settings || {})};
+      const sick = Array.isArray(d.sickness) ? d.sickness : [];
+      if (!confirm(`Replace everything on this phone with the backup (${Object.keys(d.shifts).length} shifts, ${d.holidays.length} holidays, ${sick.length} absences)?`)) return;
+      S = {shifts:d.shifts, holidays:d.holidays, bought:d.bought || {}, sickness:sick, settings:Object.assign({}, DEFAULT_SETTINGS, d.settings || {})};
+      resetSickForm();
       save(); renderAll(); alert('Backup restored.');
     }catch(e){ alert("That file isn't a backup from this app."); }
   };
@@ -481,10 +730,12 @@ function show(v){
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   if (v === 'week') renderWeek();
   if (v === 'hol') renderHoliday();
+  if (v === 'sick') renderSick();
+  if (v === 'set') renderSickInfo();
   window.scrollTo(0, 0);
 }
 function openShift(date){ $('#fDate').value = date; loadShiftForm(); show('shift'); }
-function renderAll(){ renderHeader(); loadShiftForm(); renderRecent(); renderWeek(); renderHoliday(); renderSettings(); }
+function renderAll(){ renderHeader(); loadShiftForm(); renderRecent(); renderWeek(); renderHoliday(); renderSick(); renderSettings(); }
 
 /* ---------- events ---------- */
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => show(a.dataset.v)));
@@ -530,7 +781,33 @@ $('#sWeekStart').addEventListener('change', e => { S.settings.weekStart = Number
 $('#sDays').addEventListener('change', e => {
   const d = Number(e.target.dataset.wd);
   const set = new Set(S.settings.workDays); e.target.checked ? set.add(d) : set.delete(d);
-  S.settings.workDays = [...set]; save(); renderHoliday(); renderWeek();
+  S.settings.workDays = [...set]; save(); renderHoliday(); renderWeek(); renderSick(); renderSickInfo();
+});
+$('#sStart').addEventListener('change', e => { S.settings.sickStart = e.target.value; save(); renderSickInfo(); renderSick(); });
+$('#sWait').addEventListener('input', e => { if (e.target.value !== '' && Number(e.target.value) >= 0){ S.settings.sickWait = Math.floor(Number(e.target.value)); save(); renderSick(); } });
+$('#sBands').addEventListener('input', e => {
+  const i = Number(e.target.dataset.band); if (isNaN(i) || e.target.value === '' || Number(e.target.value) < 0) return;
+  const b = S.settings.sickBands.slice(); b[i] = Number(e.target.value); S.settings.sickBands = b;
+  save(); renderSickInfo(); renderSick();
+});
+
+$('#kFrom').addEventListener('change', () => { if ($('#kTo').value && $('#kTo').value < $('#kFrom').value) $('#kTo').value = $('#kFrom').value; previewSick(); });
+['#kTo', '#kNote'].forEach(q => $(q).addEventListener('input', previewSick));
+$('#btnAddSick').addEventListener('click', () => {
+  const a = draftSick();
+  if (!a){ alert('Pick the first day you were off sick.'); return; }
+  if (sickEdit >= 0) S.sickness[sickEdit] = a; else S.sickness.push(a);
+  save(); resetSickForm(); renderSick(); renderWeek();
+});
+$('#btnCancelSick').addEventListener('click', resetSickForm);
+$('#kList').addEventListener('click', e => {
+  const del = e.target.dataset.kdel;
+  if (del !== undefined){
+    const a = S.sickness[del];
+    if (confirm('Delete the absence from ' + fmtD(a.from) + '?')){ S.sickness.splice(del, 1); save(); resetSickForm(); renderSick(); renderWeek(); }
+    return;
+  }
+  const li = e.target.closest('li[data-k]'); if (li) editSick(Number(li.dataset.k));
 });
 $('#btnExport').addEventListener('click', exportData);
 $('#btnImport').addEventListener('click', () => $('#importFile').click());
