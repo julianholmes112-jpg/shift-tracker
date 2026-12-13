@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shifts">
+<meta name="theme-color" content="#0f1720">
+<title>Shift &amp; Holiday Tracker</title>
+<link rel="apple-touch-icon" id="appleIcon" href="">
+<link rel="manifest" id="manifestLink" href="">
+<style>
+:root{--bg:#0f1720;--card:#18222e;--field:#0f1720;--line:#263241;--text:#e8eef5;--muted:#8a9bb0;--accent:#f5a524;--good:#3ecf8e;--warn:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+header{padding:16px 18px 4px;display:flex;justify-content:space-between;align-items:flex-end}
+header .day{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+header .date{font-size:24px;font-weight:700}
+#saved{font-size:12px;color:var(--good);opacity:0;transition:opacity .3s}
+#saved.on{opacity:1}
+main{padding:4px 14px;max-width:560px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.07em}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px}
+input,select{width:100%;font:inherit;font-size:17px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 12px;min-height:48px;-webkit-appearance:none;appearance:none;color-scheme:dark}
+input[type=checkbox]{width:24px;height:24px;min-height:0;padding:0;flex:none;accent-color:var(--accent);-webkit-appearance:checkbox;appearance:auto}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px;min-height:50px;width:100%;background:var(--accent);color:#1a1205;margin-top:14px;cursor:pointer}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button.small{width:auto;min-height:36px;padding:6px 12px;margin:0;font-size:14px}
+button.del{background:transparent;color:var(--warn);border:1px solid #4a2a2e}
+.result{margin-top:14px;display:none}.result.on{display:block}
+.big{font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 12px}
+.stat .k{font-size:12px;color:var(--muted)}.stat .v{font-size:21px;font-weight:700}
+.stat.wide{grid-column:1/-1}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list li.tap{cursor:pointer}
+.muted{color:var(--muted);font-size:14px}
+.ot{color:var(--accent)}.good{color:var(--good)}.bad{color:var(--warn)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#263241;color:var(--muted);margin-left:6px;vertical-align:middle}
+.tag.hol{background:#173a2c;color:var(--good)}
+.tag.fut{background:#3a2e12;color:var(--accent)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.weeknav button{width:48px;margin:0}
+.weeknav div{text-align:center;font-weight:700}
+.check{display:flex;align-items:center;gap:12px;padding:8px 0;margin:0;color:var(--text);font-size:16px}
+.check span{flex:1}
+.bar{height:10px;background:var(--field);border-radius:99px;overflow:hidden;border:1px solid var(--line);margin-top:12px}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.note{font-size:14px;padding:10px 12px;border-radius:10px;background:#2a2410;color:#f5d48a;margin-top:10px;display:none}
+.note.on{display:block}
+.note.info{background:#14283a;color:#a9d1ff}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#121b25;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav a{flex:1;text-align:center;padding:9px 0 10px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;cursor:pointer}
+nav a.on{color:var(--accent)}
+nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.days{display:flex;gap:6px;flex-wrap:wrap}
+.days label{margin:0;display:flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--text);font-size:15px}
+.days input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="day" id="hdrDay"></div><div class="date" id="hdrDate"></div></div>
+  <div id="saved">✓ Saved</div>
+</header>
+
+<main>
+<!-- ============ SHIFT ============ -->
+<section class="view on" id="v-shift">
+  <div class="card">
+    <h2>Log a shift</h2>
+    <label for="fDate">Date</label>
+    <input type="date" id="fDate">
+    <div class="row">
+      <div><label for="fStart">Start</label><input type="time" id="fStart"></div>
+      <div><label for="fEnd">Finish</label><input type="time" id="fEnd"></div>
+    </div>
+    <button id="btnCalc">Calculate hours</button>
+    <div class="result" id="calcOut">
+      <div class="muted">Paid hours</div>
+      <div class="big" id="cPaid"></div>
+      <div class="stats" style="margin-top:12px">
+        <div class="stat"><div class="k">On site</div><div class="v" id="cGross"></div></div>
+        <div class="stat"><div class="k">Unpaid break</div><div class="v" id="cBreak"></div></div>
+      </div>
+      <div class="note info" id="cOvernight">Finish is earlier than start, so this is counted as an overnight shift.</div>
+    </div>
+    <button class="del" id="btnDelShift" style="display:none">Delete this shift</button>
+  </div>
+
+  <div class="card">
+    <h2>Recent shifts</h2>
+    <ul class="list" id="recent"></ul>
+  </div>
+</section>
+
+<!-- ============ WEEK ============ -->
+<section class="view" id="v-week">
+  <div class="card">
+    <div class="weeknav">
+      <button class="ghost small" id="wPrev" aria-label="Previous week">‹</button>
+      <div><div id="wTitle"></div><div class="muted" id="wSub"></div></div>
+      <button class="ghost small" id="wNext" aria-label="Next week">›</button>
+    </div>
+    <div class="bar"><i id="wBar"></i></div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><div class="k">Total paid hours</div><div class="v" id="wTotal"></div></div>
+      <div class="stat"><div class="k">Overtime (×1.5)</div><div class="v ot" id="wOT"></div></div>
+      <div class="stat"><div class="k">Hours worked</div><div class="v" id="wWorked"></div></div>
+      <div class="stat"><div class="k">Holiday hours</div><div class="v" id="wHol"></div></div>
+      <div class="stat wide"><div class="k">Overtime pay (before tax)</div><div class="v ot" id="wOTPay"></div><div class="muted" id="wPayNote"></div></div>
+    </div>
+    <button class="ghost" id="wToday">This week</button>
+  </div>
+  <div class="card">
+    <h2>Days</h2>
+    <ul class="list" id="wDays"></ul>
+  </div>
+</section>
+
+<!-- ============ HOLIDAY ============ -->
+<section class="view" id="v-hol">
+  <div class="card">
+    <label for="hYear" style="margin-top:0">Holiday year</label>
+    <select id="hYear"></select>
+    <label class="check"><input type="checkbox" id="hBought"><span>I bought the extra week this year (+5 days)</span></label>
+    <div class="bar"><i id="hBar"></i></div>
+    <div class="stats" style="margin-top:14px">
+      <div class="stat"><div class="k">Days left to book</div><div class="v good" id="hLeft"></div></div>
+      <div class="stat"><div class="k">Bookable allowance</div><div class="v" id="hBookable"></div></div>
+      <div class="stat"><div class="k">Taken so far</div><div class="v" id="hTaken"></div></div>
+      <div class="stat"><div class="k">Booked (still to come)</div><div class="v" id="hBooked"></div></div>
+    </div>
+    <p class="muted" id="hExplain" style="margin:12px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <h2>Add holiday</h2>
+    <div class="row">
+      <div><label for="hFrom">First day off</label><input type="date" id="hFrom"></div>
+      <div><label for="hTo">Last day off</label><input type="date" id="hTo"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="hHalf"><span>Half day (single day only)</span></label>
+    <label for="hNote">Note (optional)</label>
+    <input type="text" id="hNote" placeholder="e.g. Week in Cornwall" maxlength="60">
+    <div class="note info on" id="hPreview"></div>
+    <div class="note" id="hWarn"></div>
+    <button id="btnAddHol">Add holiday</button>
+  </div>
+
+  <div class="card">
+    <h2>Holidays this year</h2>
+    <ul class="list" id="hList"></ul>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section class="view" id="v-set">
+  <div class="card">
+    <h2>Pay</h2>
+    <label for="sRate">Basic hourly rate (£)</label>
+    <input type="number" id="sRate" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 14.50">
+    <div class="row">
+      <div><label for="sContract">Contract hours / week</label><input type="number" id="sContract" inputmode="decimal" step="0.5" min="1"></div>
+      <div><label for="sHolHours">Paid hours per holiday day</label><input type="number" id="sHolHours" inputmode="decimal" step="0.5" min="0"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="sHolCounts"><span>Holiday days count towards the weekly hours before overtime</span></label>
+    <label for="sWeekStart">Week starts on</label>
+    <select id="sWeekStart"><option value="1">Monday</option><option value="0">Sunday</option><option value="6">Saturday</option></select>
+  </div>
+  <div class="card">
+    <h2>My working days</h2>
+    <p class="muted" style="margin-top:0">Holiday bookings use one day of allowance for each of these days. Other days in a booking are free.</p>
+    <div class="days" id="sDays"></div>
+  </div>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="muted" style="margin-top:0">Your entries live only on this phone. Save a backup now and then (to Files or iCloud Drive) so a new phone doesn't lose them.</p>
+    <button class="ghost" id="btnExport">Save backup</button>
+    <button class="ghost" id="btnImport">Restore from backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+  </div>
+  <p class="muted" style="text-align:center">Rules: shifts of 6 hours or more lose 30 min unpaid break. Overtime at 1.5× after contract hours each week. Holiday year 1 April – 31 March: 33 days, 3 kept for 25 Dec, 26 Dec and 1 Jan.</p>
+</section>
+</main>
+
+<nav>
+  <a data-v="shift" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Shift</a>
+  <a data-v="week"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Week</a>
+  <a data-v="hol"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Holiday</a>
+  <a data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+</nav>
+
+<script>
+/* ---------- storage ---------- */
+const KEY = 'shiftTracker.v1';
+const DEFAULT_SETTINGS = {rate:'', contract:45, holHours:9, holCounts:true, weekStart:1, workDays:[1,2,3,4,5]};
+const BASE_ALLOWANCE = 33, RESERVED = 3, BOUGHT_DAYS = 5, BREAK_FROM = 6, BREAK_LEN = 0.5, OT_RATE = 1.5, MAX_RUN = 10;
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && typeof s === 'object') return {
+      shifts: s.shifts || {}, holidays: s.holidays || [], bought: s.bought || {},
+      settings: Object.assign({}, DEFAULT_SETTINGS, s.settings || {})
+    };
+  }catch(e){}
+  return {shifts:{}, holidays:[], bought:{}, settings:Object.assign({}, DEFAULT_SETTINGS)};
+}
+let S = load();
+let savedTimer;
+function save(){
+  const el = $('#saved');
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){ el.textContent = '⚠ Not saving here'; el.style.color = 'var(--warn)'; el.classList.add('on'); return; }
+  el.classList.add('on');
+  clearTimeout(savedTimer); savedTimer = setTimeout(()=>el.classList.remove('on'), 1200);
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+/* ---------- helpers ---------- */
+const $ = q => document.querySelector(q);
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (d,n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate()+n); return x; };
+const todayStr = () => ymd(new Date());
+const fmtD = (s, o) => pd(s).toLocaleDateString('en-GB', o || {weekday:'short', day:'numeric', month:'short'});
+const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+const hm = h => { const m = Math.round(h*60); return Math.floor(m/60)+'h '+pad(m%60)+'m'; };
+const num = d => (Math.round(d*100)/100).toString();
+const days = d => num(d)+(d === 1 ? ' day' : ' days');
+const money = v => '£'+(Math.round(v*100 + 1e-6)/100).toFixed(2);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- rules ---------- */
+function calcShift(s){
+  if (!s || !s.start || !s.end) return null;
+  const a = toMin(s.start); let b = toMin(s.end);
+  const overnight = b <= a;
+  if (overnight) b += 1440;
+  const gross = (b - a)/60;
+  const brk = gross >= BREAK_FROM ? BREAK_LEN : 0;
+  return {gross, brk, paid: gross - brk, overnight};
+}
+const isWorkDay = d => S.settings.workDays.includes(d.getDay());
+const isReserved = s => /-(12-25|12-26|01-01)$/.test(s);
+const holYearOf = s => { const d = pd(s); return d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear()-1; };
+
+// Dates in a booking that use allowance: working days, not the 3 pre-booked days.
+function countedDates(b){
+  const out = []; const end = pd(b.to);
+  for (let d = pd(b.from); d <= end; d = addDays(d,1)){
+    const s = ymd(d);
+    if (isWorkDay(d) && !isReserved(s)) out.push(s);
+  }
+  const each = (b.half && b.from === b.to) ? 0.5 : 1;
+  return out.map(s => ({date:s, amount:each}));
+}
+function holidayMap(){
+  const m = {};
+  S.holidays.forEach(b => countedDates(b).forEach(x => { m[x.date] = (m[x.date]||0) + x.amount; }));
+  return m;
+}
+function yearSummary(y){
+  const bought = !!S.bought[y];
+  const bookable = BASE_ALLOWANCE - RESERVED + (bought ? BOUGHT_DAYS : 0);
+  const today = todayStr(); let taken = 0, booked = 0;
+  S.holidays.forEach(b => countedDates(b).forEach(x => {
+    if (holYearOf(x.date) !== y) return;
+    if (x.date <= today) taken += x.amount; else booked += x.amount;
+  }));
+  return {bought, bookable, taken, booked, left: bookable - taken - booked, total: BASE_ALLOWANCE + (bought ? BOUGHT_DAYS : 0)};
+}
+function weekStartOf(d){ const diff = (d.getDay() - Number(S.settings.weekStart) + 7) % 7; return addDays(d, -diff); }
+function weekSummary(start){
+  const hol = holidayMap(); const set = S.settings; const rows = [];
+  let worked = 0, holHrs = 0;
+  for (let i = 0; i < 7; i++){
+    const d = addDays(start, i), s = ymd(d);
+    const c = calcShift(S.shifts[s]);
+    let h = 0;
+    if (hol[s]) h = hol[s] * Number(set.holHours);
+    else if (isReserved(s) && isWorkDay(d)) h = Number(set.holHours);
+    if (c) worked += c.paid;
+    if (set.holCounts) holHrs += h;
+    rows.push({s, c, holDays: hol[s] || 0, reserved: isReserved(s) && isWorkDay(d), h});
+  }
+  const total = worked + holHrs;
+  const contract = Number(set.contract) || 45;
+  const ot = Math.max(0, total - contract);
+  return {rows, worked, holHrs, total, ot, contract};
+}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  const n = new Date();
+  $('#hdrDay').textContent = n.toLocaleDateString('en-GB', {weekday:'long'});
+  $('#hdrDate').textContent = n.toLocaleDateString('en-GB', {day:'numeric', month:'long', year:'numeric'});
+}
+
+/* ---------- shift view ---------- */
+function showResult(c){
+  const box = $('#calcOut');
+  if (!c){ box.classList.remove('on'); return; }
+  $('#cPaid').textContent = hm(c.paid);
+  $('#cGross').textContent = hm(c.gross);
+  $('#cBreak').textContent = c.brk ? '30m' : 'None';
+  $('#cOvernight').classList.toggle('on', c.overnight);
+  box.classList.add('on');
+}
+function loadShiftForm(){
+  const s = S.shifts[$('#fDate').value];
+  $('#fStart').value = s ? s.start : '';
+  $('#fEnd').value = s ? s.end : '';
+  $('#btnDelShift').style.display = s ? 'block' : 'none';
+  showResult(calcShift(s));
+}
+function saveShiftFromForm(){
+  const date = $('#fDate').value, start = $('#fStart').value, end = $('#fEnd').value;
+  if (!date || !start || !end) return null;
+  S.shifts[date] = {start, end};
+  save();
+  $('#btnDelShift').style.display = 'block';
+  renderRecent();
+  return calcShift(S.shifts[date]);
+}
+function renderRecent(){
+  const keys = Object.keys(S.shifts).sort().reverse().slice(0, 14);
+  $('#recent').innerHTML = keys.length ? keys.map(k => {
+    const s = S.shifts[k], c = calcShift(s);
+    return `<li class="tap" data-d="${k}"><div><b>${fmtD(k)}</b><div class="muted">${s.start} – ${s.end}${c.brk ? ' · 30m break' : ''}</div></div><b>${hm(c.paid)}</b></li>`;
+  }).join('') : '<li class="muted">No shifts yet. Log your first one above.</li>';
+}
+
+/* ---------- week view ---------- */
+let weekAnchor = new Date();
+function renderWeek(){
+  const start = weekStartOf(weekAnchor), end = addDays(start, 6);
+  const w = weekSummary(start);
+  $('#wTitle').textContent = fmtD(ymd(start), {day:'numeric', month:'short'}) + ' – ' + fmtD(ymd(end), {day:'numeric', month:'short'});
+  $('#wSub').textContent = ymd(start) <= todayStr() && todayStr() <= ymd(end) ? 'This week' : end.getFullYear();
+  $('#wTotal').textContent = hm(w.total);
+  $('#wOT').textContent = hm(w.ot);
+  $('#wWorked').textContent = hm(w.worked);
+  $('#wHol').textContent = S.settings.holCounts ? hm(w.holHrs) : 'Not counted';
+  $('#wBar').style.width = Math.min(100, w.total / w.contract * 100) + '%';
+  const rate = parseFloat(S.settings.rate);
+  if (rate > 0){
+    $('#wOTPay').textContent = money(w.ot * rate * OT_RATE);
+    $('#wPayNote').textContent = `${hm(w.ot)} × ${money(rate * OT_RATE)}/h, on top of your basic ${money(w.contract * rate)} for the week`
+      + (w.total < w.contract ? ` · ${hm(w.contract - w.total)} under ${w.contract}h` : '');
+  } else {
+    $('#wOTPay').textContent = '–';
+    $('#wPayNote').textContent = 'Add your hourly rate in Settings to see pay.';
+  }
+  $('#wDays').innerHTML = w.rows.map(r => {
+    const tags = (r.holDays ? `<span class="tag hol">Holiday${r.holDays === 0.5 ? ' ½' : ''}</span>` : '') + (r.reserved ? '<span class="tag hol">Pre-booked</span>' : '');
+    const right = r.c ? `<b>${hm(r.c.paid)}</b>` : (r.h && S.settings.holCounts ? `<span class="muted">${hm(r.h)}</span>` : '<span class="muted">–</span>');
+    const sub = r.c ? `<div class="muted">${S.shifts[r.s].start} – ${S.shifts[r.s].end}${r.c.brk ? ' · 30m break' : ''}</div>` : '';
+    return `<li class="tap" data-d="${r.s}"><div><b>${fmtD(r.s, {weekday:'short', day:'numeric'})}</b>${tags}${sub}</div>${right}</li>`;
+  }).join('');
+}
+
+/* ---------- holiday view ---------- */
+let holYear = holYearOf(todayStr());
+function renderYearSelect(){
+  const ys = new Set([holYear, holYearOf(todayStr()), holYearOf(todayStr()) + 1]);
+  S.holidays.forEach(b => { ys.add(holYearOf(b.from)); ys.add(holYearOf(b.to)); });
+  $('#hYear').innerHTML = [...ys].sort().map(y => `<option value="${y}"${y === holYear ? ' selected' : ''}>April ${y} – March ${y+1}</option>`).join('');
+}
+function renderHoliday(){
+  renderYearSelect();
+  const y = holYear, sm = yearSummary(y);
+  $('#hBought').checked = sm.bought;
+  $('#hLeft').textContent = num(sm.left);
+  $('#hLeft').className = 'v ' + (sm.left < 0 ? 'bad' : 'good');
+  $('#hBookable').textContent = num(sm.bookable);
+  $('#hTaken').textContent = num(sm.taken);
+  $('#hBooked').textContent = num(sm.booked);
+  $('#hBar').style.width = Math.min(100, (sm.taken + sm.booked) / sm.bookable * 100) + '%';
+  $('#hExplain').textContent = `${sm.total} days in total (${BASE_ALLOWANCE} contract${sm.bought ? ' + 5 bought' : ''}). ${RESERVED} are kept for Christmas Day, Boxing Day and New Year's Day, leaving ${sm.bookable} to book.`;
+  const items = S.holidays.map((b, i) => ({b, i, used: countedDates(b).filter(x => holYearOf(x.date) === y).reduce((a, x) => a + x.amount, 0)}))
+    .filter(x => holYearOf(x.b.from) === y || holYearOf(x.b.to) === y)
+    .sort((a, b) => a.b.from < b.b.from ? -1 : 1);
+  $('#hList').innerHTML = items.length ? items.map(({b, i, used}) => {
+    const range = b.from === b.to ? fmtD(b.from, {weekday:'short', day:'numeric', month:'short'}) : fmtD(b.from, {day:'numeric', month:'short'}) + ' – ' + fmtD(b.to, {day:'numeric', month:'short'});
+    const fut = b.to > todayStr();
+    return `<li><div><b>${range}</b><span class="tag ${fut ? 'fut' : 'hol'}">${fut ? 'Booked' : 'Taken'}</span><div class="muted">${days(used)}${b.half ? ' (half day)' : ''}${b.note ? ' · ' + esc(b.note) : ''}</div></div><button class="del small" data-del="${i}">Delete</button></li>`;
+  }).join('') : '<li class="muted">Nothing booked for this year yet.</li>';
+  previewHoliday();
+}
+function draftBooking(){
+  const from = $('#hFrom').value; let to = $('#hTo').value || from;
+  if (!from) return null;
+  if (to < from) to = from;
+  return {from, to, half: $('#hHalf').checked && from === to, note: $('#hNote').value.trim()};
+}
+function previewHoliday(){
+  const b = draftBooking(); const prev = $('#hPreview'), warn = $('#hWarn');
+  $('#hHalf').disabled = !b || b.from !== b.to;
+  if (!b){ prev.textContent = 'Pick the dates you have booked off.'; warn.classList.remove('on'); return; }
+  const c = countedDates(b), used = c.reduce((a, x) => a + x.amount, 0);
+  let msg = `This uses ${days(used)} of your allowance.`;
+  let total = 0; for (let d = pd(b.from); d <= pd(b.to); d = addDays(d,1)) total++;
+  if (total > c.length) msg += ` ${total - c.length} of the ${total} days ${total - c.length === 1 ? 'is' : 'are'} not a working day or already pre-booked, so free.`;
+  prev.textContent = msg;
+  const warnings = [];
+  if (c.length > MAX_RUN) warnings.push(`That's ${c.length} working days in a row. Your contract needs your line manager's permission for more than ${MAX_RUN}.`);
+  const ys = new Set(c.map(x => holYearOf(x.date)));
+  ys.forEach(y => {
+    const add = c.filter(x => holYearOf(x.date) === y).reduce((a, x) => a + x.amount, 0);
+    const left = yearSummary(y).left;
+    if (add > left) warnings.push(`This goes ${num(add - left)} over what you have left for April ${y} – March ${y+1}.`);
+  });
+  warn.innerHTML = warnings.map(esc).join('<br>');
+  warn.classList.toggle('on', warnings.length > 0);
+}
+
+/* ---------- settings ---------- */
+function renderSettings(){
+  const s = S.settings;
+  $('#sRate').value = s.rate;
+  $('#sContract').value = s.contract;
+  $('#sHolHours').value = s.holHours;
+  $('#sHolCounts').checked = !!s.holCounts;
+  $('#sWeekStart').value = String(s.weekStart);
+  const order = [1,2,3,4,5,6,0], names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  $('#sDays').innerHTML = order.map(d => `<label><input type="checkbox" data-wd="${d}"${s.workDays.includes(d) ? ' checked' : ''}>${names[d]}</label>`).join('');
+}
+function exportData(){
+  const name = 'shift-tracker-backup-' + todayStr() + '.json';
+  const blob = new Blob([JSON.stringify(S, null, 1)], {type:'application/json'});
+  try{
+    const file = new File([blob], name, {type:'application/json'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title:'Shift tracker backup'}).catch(()=>{}); return; }
+  }catch(e){}
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function importData(file){
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if (!d || typeof d.shifts !== 'object' || !Array.isArray(d.holidays)) throw 0;
+      if (!confirm(`Replace everything on this phone with the backup (${Object.keys(d.shifts).length} shifts, ${d.holidays.length} holidays)?`)) return;
+      S = {shifts:d.shifts, holidays:d.holidays, bought:d.bought || {}, settings:Object.assign({}, DEFAULT_SETTINGS, d.settings || {})};
+      save(); renderAll(); alert('Backup restored.');
+    }catch(e){ alert("That file isn't a backup from this app."); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- navigation ---------- */
+function show(v){
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  if (v === 'week') renderWeek();
+  if (v === 'hol') renderHoliday();
+  window.scrollTo(0, 0);
+}
+function openShift(date){ $('#fDate').value = date; loadShiftForm(); show('shift'); }
+function renderAll(){ renderHeader(); loadShiftForm(); renderRecent(); renderWeek(); renderHoliday(); renderSettings(); }
+
+/* ---------- events ---------- */
+document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => show(a.dataset.v)));
+$('#fDate').addEventListener('change', loadShiftForm);
+['#fStart', '#fEnd'].forEach(q => $(q).addEventListener('change', () => { const c = saveShiftFromForm(); if (c) showResult(c); }));
+$('#btnCalc').addEventListener('click', () => {
+  if (!$('#fDate').value || !$('#fStart').value || !$('#fEnd').value){ alert('Enter the date, start and finish time first.'); return; }
+  showResult(saveShiftFromForm());
+});
+$('#btnDelShift').addEventListener('click', () => {
+  const d = $('#fDate').value;
+  if (S.shifts[d] && confirm('Delete the shift on ' + fmtD(d) + '?')){ delete S.shifts[d]; save(); loadShiftForm(); renderRecent(); }
+});
+$('#recent').addEventListener('click', e => { const li = e.target.closest('li[data-d]'); if (li) openShift(li.dataset.d); });
+$('#wDays').addEventListener('click', e => { const li = e.target.closest('li[data-d]'); if (li) openShift(li.dataset.d); });
+$('#wPrev').addEventListener('click', () => { weekAnchor = addDays(weekAnchor, -7); renderWeek(); });
+$('#wNext').addEventListener('click', () => { weekAnchor = addDays(weekAnchor, 7); renderWeek(); });
+$('#wToday').addEventListener('click', () => { weekAnchor = new Date(); renderWeek(); });
+
+$('#hYear').addEventListener('change', e => { holYear = Number(e.target.value); renderHoliday(); });
+$('#hBought').addEventListener('change', e => { if (e.target.checked) S.bought[holYear] = true; else delete S.bought[holYear]; save(); renderHoliday(); });
+$('#hFrom').addEventListener('change', () => { if (!$('#hTo').value || $('#hTo').value < $('#hFrom').value) $('#hTo').value = $('#hFrom').value; previewHoliday(); });
+['#hTo', '#hHalf'].forEach(q => $(q).addEventListener('change', previewHoliday));
+$('#btnAddHol').addEventListener('click', () => {
+  const b = draftBooking();
+  if (!b){ alert('Pick the first day off.'); return; }
+  S.holidays.push(b); save();
+  holYear = holYearOf(b.from);
+  $('#hFrom').value = ''; $('#hTo').value = ''; $('#hHalf').checked = false; $('#hNote').value = '';
+  renderHoliday(); renderWeek();
+});
+$('#hList').addEventListener('click', e => {
+  const i = e.target.dataset.del; if (i === undefined) return;
+  const b = S.holidays[i];
+  if (confirm('Delete the holiday from ' + fmtD(b.from) + (b.to !== b.from ? ' to ' + fmtD(b.to) : '') + '?')){ S.holidays.splice(i, 1); save(); renderHoliday(); renderWeek(); }
+});
+
+$('#sRate').addEventListener('input', e => { S.settings.rate = e.target.value; save(); renderWeek(); });
+$('#sContract').addEventListener('input', e => { if (Number(e.target.value) > 0){ S.settings.contract = Number(e.target.value); save(); renderWeek(); } });
+$('#sHolHours').addEventListener('input', e => { if (e.target.value !== ''){ S.settings.holHours = Number(e.target.value); save(); renderWeek(); } });
+$('#sHolCounts').addEventListener('change', e => { S.settings.holCounts = e.target.checked; save(); renderWeek(); });
+$('#sWeekStart').addEventListener('change', e => { S.settings.weekStart = Number(e.target.value); save(); renderWeek(); });
+$('#sDays').addEventListener('change', e => {
+  const d = Number(e.target.dataset.wd);
+  const set = new Set(S.settings.workDays); e.target.checked ? set.add(d) : set.delete(d);
+  S.settings.workDays = [...set]; save(); renderHoliday(); renderWeek();
+});
+$('#btnExport').addEventListener('click', exportData);
+$('#btnImport').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', e => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ''; });
+
+/* ---------- home-screen icon ---------- */
+(function makeIcon(){
+  const c = document.createElement('canvas'); c.width = c.height = 180;
+  const x = c.getContext('2d');
+  x.fillStyle = '#0f1720'; x.fillRect(0, 0, 180, 180);
+  x.strokeStyle = '#f5a524'; x.lineWidth = 14; x.lineCap = 'round';
+  x.beginPath(); x.arc(90, 90, 56, 0, Math.PI*2); x.stroke();
+  x.beginPath(); x.moveTo(90, 56); x.lineTo(90, 92); x.lineTo(114, 106); x.stroke();
+  const url = c.toDataURL('image/png');
+  $('#appleIcon').href = url;
+  const m = {name:'Shift & Holiday Tracker', short_name:'Shifts', display:'standalone', background_color:'#0f1720', theme_color:'#0f1720',
+    start_url: location.href.split('#')[0], icons:[{src:url, sizes:'180x180', type:'image/png'}]};
+  $('#manifestLink').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+})();
+
+/* ---------- start ---------- */
+try{ localStorage.setItem(KEY + '.test', '1'); localStorage.removeItem(KEY + '.test'); }
+catch(e){ document.body.insertAdjacentHTML('afterbegin', '<div class="note on" style="margin:10px 14px 0">This browser view can\'t save. Anything you enter here is lost when you close it. Open the app from its web address in Safari or Chrome instead.</div>'); }
+$('#fDate').value = todayStr();
+renderAll();
+setInterval(() => {
+  const before = $('#hdrDate').textContent; renderHeader();
+  if ($('#hdrDate').textContent !== before && !$('#fStart').value) { $('#fDate').value = todayStr(); loadShiftForm(); }
+}, 60000);
+</script>
+</body>
+</html>
