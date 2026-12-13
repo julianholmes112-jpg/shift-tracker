@@ -167,8 +167,9 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
 <section class="view" id="v-set">
   <div class="card">
     <h2>Pay</h2>
-    <label for="sRate">Basic hourly rate (£)</label>
-    <input type="number" id="sRate" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 14.50">
+    <label for="sSalary">Annual salary (£)</label>
+    <input type="number" id="sSalary" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 32000">
+    <div class="note info on" id="sRateInfo"></div>
     <div class="row">
       <div><label for="sContract">Contract hours / week</label><input type="number" id="sContract" inputmode="decimal" step="0.5" min="1"></div>
       <div><label for="sHolHours">Paid hours per holiday day</label><input type="number" id="sHolHours" inputmode="decimal" step="0.5" min="0"></div>
@@ -203,7 +204,7 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
 <script>
 /* ---------- storage ---------- */
 const KEY = 'shiftTracker.v1';
-const DEFAULT_SETTINGS = {rate:'', contract:45, holHours:9, holCounts:true, weekStart:1, workDays:[1,2,3,4,5]};
+const DEFAULT_SETTINGS = {salary:'', rate:'',contract:45, holHours:9, holCounts:true, weekStart:1, workDays:[1,2,3,4,5]};
 const BASE_ALLOWANCE = 33, RESERVED = 3, BOUGHT_DAYS = 5, BREAK_FROM = 6, BREAK_LEN = 0.5, OT_RATE = 1.5, MAX_RUN = 10;
 
 function load(){
@@ -354,14 +355,14 @@ function renderWeek(){
   $('#wWorked').textContent = hm(w.worked);
   $('#wHol').textContent = S.settings.holCounts ? hm(w.holHrs) : 'Not counted';
   $('#wBar').style.width = Math.min(100, w.total / w.contract * 100) + '%';
-  const rate = parseFloat(S.settings.rate);
+  const rate = hourlyRate();
   if (rate > 0){
     $('#wOTPay').textContent = money(w.ot * rate * OT_RATE);
     $('#wPayNote').textContent = `${hm(w.ot)} × ${money(rate * OT_RATE)}/h, on top of your basic ${money(w.contract * rate)} for the week`
       + (w.total < w.contract ? ` · ${hm(w.contract - w.total)} under ${w.contract}h` : '');
   } else {
     $('#wOTPay').textContent = '–';
-    $('#wPayNote').textContent = 'Add your hourly rate in Settings to see pay.';
+    $('#wPayNote').textContent = 'Add your salary in Settings to see pay.';
   }
   $('#wDays').innerHTML = w.rows.map(r => {
     const tags = (r.holDays ? `<span class="tag hol">Holiday${r.holDays === 0.5 ? ' ½' : ''}</span>` : '') + (r.reserved ? '<span class="tag hol">Pre-booked</span>' : '');
@@ -427,9 +428,22 @@ function previewHoliday(){
 }
 
 /* ---------- settings ---------- */
+// Hourly rate = annual salary ÷ (contract hours × 52 weeks). Falls back to an old typed-in rate.
+function hourlyRate(){
+  const sal = parseFloat(S.settings.salary), hrs = Number(S.settings.contract) || 45;
+  if (sal > 0) return sal / (hrs * 52);
+  return parseFloat(S.settings.rate) || 0;
+}
+function renderRateInfo(){
+  const r = hourlyRate(), hrs = Number(S.settings.contract) || 45;
+  $('#sRateInfo').textContent = r > 0
+    ? `Hourly rate ${money(r)} · Overtime ${money(r * OT_RATE)} an hour (salary ÷ ${hrs} hrs ÷ 52 weeks)`
+    : 'Enter your yearly salary and the app works out your hourly and overtime rates. Update it after each pay rise.';
+}
 function renderSettings(){
   const s = S.settings;
-  $('#sRate').value = s.rate;
+  $('#sSalary').value = s.salary;
+  renderRateInfo();
   $('#sContract').value = s.contract;
   $('#sHolHours').value = s.holHours;
   $('#sHolCounts').checked = !!s.holCounts;
@@ -508,8 +522,8 @@ $('#hList').addEventListener('click', e => {
   if (confirm('Delete the holiday from ' + fmtD(b.from) + (b.to !== b.from ? ' to ' + fmtD(b.to) : '') + '?')){ S.holidays.splice(i, 1); save(); renderHoliday(); renderWeek(); }
 });
 
-$('#sRate').addEventListener('input', e => { S.settings.rate = e.target.value; save(); renderWeek(); });
-$('#sContract').addEventListener('input', e => { if (Number(e.target.value) > 0){ S.settings.contract = Number(e.target.value); save(); renderWeek(); } });
+$('#sSalary').addEventListener('input', e => { S.settings.salary = e.target.value; save(); renderRateInfo(); renderWeek(); });
+$('#sContract').addEventListener('input', e => { if (Number(e.target.value) > 0){ S.settings.contract = Number(e.target.value); save(); renderRateInfo(); renderWeek(); } });
 $('#sHolHours').addEventListener('input', e => { if (e.target.value !== ''){ S.settings.holHours = Number(e.target.value); save(); renderWeek(); } });
 $('#sHolCounts').addEventListener('change', e => { S.settings.holCounts = e.target.checked; save(); renderWeek(); });
 $('#sWeekStart').addEventListener('change', e => { S.settings.weekStart = Number(e.target.value); save(); renderWeek(); });
