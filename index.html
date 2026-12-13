@@ -616,7 +616,7 @@ function renderSick(){
     const tag = !a.to ? '<span class="tag sick">Still off</span>' : (a.from > today ? '<span class="tag fut">Future</span>' : '');
     let line = `${wdays(r.dates.length)} · ${r.wait} SSP (waiting)`;
     if (r.weeks === null) line += ' · add start date in Settings';
-    else if (r.weeks === 0) line += r.ssp.length ? ` · ${r.ssp.length} SSP (no company sick pay yet)` : '';
+    else if (r.weeks === 0) line += r.ssp.length ? ` · ${r.ssp.length} SSP only: ${bandAt(a.from) === 0 ? "under 2 years' service" : 'no company sick pay at this service'}` : '';
     else line += ` · <span class="good">${r.company.length} company</span>` + (r.ssp.length ? ` · <span class="bad">${r.ssp.length} SSP (allowance used up)</span>` : '');
     const why = r.first && r.clean ? `<div class="muted">${r.waitFull} waiting days: no sickness in the ${r.clean * 12} months before</div>` : '';
     return `<li class="tap" data-k="${i}"><div><b>${range}</b>${tag}<div class="muted">${line}${a.note ? ' · ' + esc(a.note) : ''}</div>${why}</div><button class="del small" data-kdel="${i}">Delete</button></li>`;
@@ -636,7 +636,7 @@ function previewSick(){
   const r = sickPlan(list).rows[idx];
   let msg = `${wdays(r.dates.length)}${a.to ? '' : ' so far'}: ${r.wait} waiting (SSP only)`;
   if (r.weeks === null) msg += '. Add your start date in Settings to work out company sick pay.';
-  else if (r.weeks === 0) msg += ', then SSP only: no company sick pay at this length of service.';
+  else if (r.weeks === 0) msg += `, then SSP only: ${bandAt(a.from) === 0 ? "under 2 years' service" : 'no company sick pay at this length of service'}.`;
   else msg += `, ${r.company.length} company sick pay` + (r.ssp.length ? `, ${r.ssp.length} SSP only (company sick pay used up)` : '') + '.';
   prev.textContent = msg;
   const warnings = [], end = sickEnd(a);
