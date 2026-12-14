@@ -86,7 +86,7 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
       <div><label for="fStart">Start</label><input type="time" id="fStart"></div>
       <div><label for="fEnd">Finish</label><input type="time" id="fEnd"></div>
     </div>
-    <button id="btnCalc">Calculate hours</button>
+    <button id="btnCalc">Save shift</button>
     <div class="result" id="calcOut">
       <div class="muted">Paid hours</div>
       <div class="big" id="cPaid"></div>
@@ -96,7 +96,7 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
       </div>
       <div class="note info" id="cOvernight">Finish is earlier than start, so this is counted as an overnight shift.</div>
     </div>
-    <div class="note info" id="cDraft">Start time saved. Add the finish time when your shift ends.</div>
+    <div class="note info" id="cDraft">Start time saved. When you finish, open the app and tap Save shift.</div>
     <button class="del" id="btnDelShift" style="display:none">Delete this shift</button>
   </div>
 
@@ -476,13 +476,25 @@ function showResult(c){
 }
 // A start time entered without a finish is kept as S.draft {date, start} until the shift is finished.
 const draftFor = date => S.draft && S.draft.date === date && !S.shifts[date] ? S.draft.start : '';
+// With no shift saved, the empty time box is filled with the time now (not saved until tapped or edited):
+// start for today, finish once a start time is saved.
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+let prefill = {start:false, end:false};
+function updateSaveBtn(){ $('#btnCalc').textContent = $('#fEnd').value ? 'Save shift' : 'Save start time'; }
 function loadShiftForm(){
-  const date = $('#fDate').value, s = S.shifts[date];
-  $('#fStart').value = s ? s.start : draftFor(date);
-  $('#fEnd').value = s ? s.end : '';
+  const date = $('#fDate').value, s = S.shifts[date], draft = draftFor(date);
+  prefill = {start: !s && !draft && date === todayStr(), end: !s && !!draft};
+  $('#fStart').value = s ? s.start : draft || (prefill.start ? nowHM() : '');
+  $('#fEnd').value = s ? s.end : prefill.end ? nowHM() : '';
   $('#btnDelShift').style.display = s ? 'block' : 'none';
-  $('#cDraft').classList.toggle('on', !s && !!draftFor(date));
+  $('#cDraft').classList.toggle('on', !s && !!draft);
+  updateSaveBtn();
   showResult(calcShift(s));
+}
+// Keep unsaved filled-in times on the current minute while the app is open.
+function tickPrefill(){
+  if (prefill.start) $('#fStart').value = nowHM();
+  if (prefill.end) $('#fEnd').value = nowHM();
 }
 function saveShiftFromForm(){
   const date = $('#fDate').value, start = $('#fStart').value, end = $('#fEnd').value;
@@ -756,10 +768,18 @@ function renderAll(){ renderHeader(); loadShiftForm(); renderRecent(); renderWee
 /* ---------- events ---------- */
 document.querySelectorAll('nav a').forEach(a => a.addEventListener('click', () => show(a.dataset.v)));
 $('#fDate').addEventListener('change', loadShiftForm);
-['#fStart', '#fEnd'].forEach(q => $(q).addEventListener('change', () => { const c = saveShiftFromForm(); if (c) showResult(c); }));
+['#fStart', '#fEnd'].forEach(q => $(q).addEventListener('change', () => {
+  prefill = {start:false, end:false};
+  if ($('#fStart').value && $('#fStart').value === $('#fEnd').value) return updateSaveBtn();
+  const c = saveShiftFromForm(); if (c) showResult(c);
+  updateSaveBtn();
+}));
 $('#btnCalc').addEventListener('click', () => {
-  if (!$('#fDate').value || !$('#fStart').value || !$('#fEnd').value){ alert('Enter the date, start and finish time first.'); return; }
-  showResult(saveShiftFromForm());
+  if (!$('#fDate').value || !$('#fStart').value){ alert('Enter the date and start time first.'); return; }
+  if ($('#fStart').value === $('#fEnd').value){ alert('Finish is the same as start. Check the times.'); return; }
+  prefill = {start:false, end:false};
+  const c = saveShiftFromForm(); if (c) showResult(c);
+  updateSaveBtn();
 });
 $('#btnDelShift').addEventListener('click', () => {
   const d = $('#fDate').value;
@@ -847,14 +867,26 @@ $('#importFile').addEventListener('change', e => { if (e.target.files[0]) import
 /* ---------- start ---------- */
 try{ localStorage.setItem(KEY + '.test', '1'); localStorage.removeItem(KEY + '.test'); }
 catch(e){ document.body.insertAdjacentHTML('afterbegin', '<div class="note on" style="margin:10px 14px 0">This browser view can\'t save. Anything you enter here is lost when you close it. Open the app from its web address in Safari or Chrome instead.</div>'); }
-// Reopen on an unfinished shift from today or yesterday (night shifts), otherwise on today.
-const openDraft = S.draft && !S.shifts[S.draft.date] && S.draft.date >= ymd(addDays(new Date(), -1)) && S.draft.date <= todayStr();
-$('#fDate').value = openDraft ? S.draft.date : todayStr();
+// Open on an unfinished shift from today or yesterday (night shifts), otherwise on today.
+function pickStartDate(){
+  const openDraft = S.draft && !S.shifts[S.draft.date] && S.draft.date >= ymd(addDays(new Date(), -1)) && S.draft.date <= todayStr();
+  $('#fDate').value = openDraft ? S.draft.date : todayStr();
+}
+pickStartDate();
 renderAll();
 setInterval(() => {
   const before = $('#hdrDate').textContent; renderHeader();
-  if ($('#hdrDate').textContent !== before && !$('#fStart').value) { $('#fDate').value = todayStr(); loadShiftForm(); }
+  if ($('#hdrDate').textContent !== before && (!$('#fStart').value || prefill.start)) { pickStartDate(); loadShiftForm(); }
+  else tickPrefill();
 }, 60000);
+// Phones often resume the app instead of reloading it: refresh the times when it comes back.
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  renderHeader();
+  if (Date.now() - hiddenAt > 5*60000){ pickStartDate(); loadShiftForm(); show('shift'); }
+  else tickPrefill();
+});
 </script>
 </body>
 </html>
