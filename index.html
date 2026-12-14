@@ -96,6 +96,7 @@ nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:
       </div>
       <div class="note info" id="cOvernight">Finish is earlier than start, so this is counted as an overnight shift.</div>
     </div>
+    <div class="note info" id="cDraft">Start time saved. Add the finish time when your shift ends.</div>
     <button class="del" id="btnDelShift" style="display:none">Delete this shift</button>
   </div>
 
@@ -272,7 +273,7 @@ function load(){
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s === 'object') return {
       shifts: s.shifts || {}, holidays: s.holidays || [], bought: s.bought || {}, sickness: s.sickness || [],
-      settings: Object.assign({}, DEFAULT_SETTINGS, s.settings || {})
+      draft: s.draft || null, settings: Object.assign({}, DEFAULT_SETTINGS, s.settings || {})
     };
   }catch(e){}
   return {shifts:{}, holidays:[], bought:{}, sickness:[], settings:Object.assign({}, DEFAULT_SETTINGS)};
@@ -473,17 +474,32 @@ function showResult(c){
   $('#cOvernight').classList.toggle('on', c.overnight);
   box.classList.add('on');
 }
+// A start time entered without a finish is kept as S.draft {date, start} until the shift is finished.
+const draftFor = date => S.draft && S.draft.date === date && !S.shifts[date] ? S.draft.start : '';
 function loadShiftForm(){
-  const s = S.shifts[$('#fDate').value];
-  $('#fStart').value = s ? s.start : '';
+  const date = $('#fDate').value, s = S.shifts[date];
+  $('#fStart').value = s ? s.start : draftFor(date);
   $('#fEnd').value = s ? s.end : '';
   $('#btnDelShift').style.display = s ? 'block' : 'none';
+  $('#cDraft').classList.toggle('on', !s && !!draftFor(date));
   showResult(calcShift(s));
 }
 function saveShiftFromForm(){
   const date = $('#fDate').value, start = $('#fStart').value, end = $('#fEnd').value;
-  if (!date || !start || !end) return null;
+  if (!date) return null;
+  if (!end){
+    if (S.shifts[date]) return null;
+    if (start) S.draft = {date, start};
+    else if (S.draft && S.draft.date === date) S.draft = null;
+    else return null;
+    save();
+    $('#cDraft').classList.toggle('on', !!start);
+    return null;
+  }
+  if (!start) return null;
   S.shifts[date] = {start, end};
+  if (S.draft && S.draft.date === date) S.draft = null;
+  $('#cDraft').classList.remove('on');
   save();
   $('#btnDelShift').style.display = 'block';
   renderRecent();
@@ -831,7 +847,9 @@ $('#importFile').addEventListener('change', e => { if (e.target.files[0]) import
 /* ---------- start ---------- */
 try{ localStorage.setItem(KEY + '.test', '1'); localStorage.removeItem(KEY + '.test'); }
 catch(e){ document.body.insertAdjacentHTML('afterbegin', '<div class="note on" style="margin:10px 14px 0">This browser view can\'t save. Anything you enter here is lost when you close it. Open the app from its web address in Safari or Chrome instead.</div>'); }
-$('#fDate').value = todayStr();
+// Reopen on an unfinished shift from today or yesterday (night shifts), otherwise on today.
+const openDraft = S.draft && !S.shifts[S.draft.date] && S.draft.date >= ymd(addDays(new Date(), -1)) && S.draft.date <= todayStr();
+$('#fDate').value = openDraft ? S.draft.date : todayStr();
 renderAll();
 setInterval(() => {
   const before = $('#hdrDate').textContent; renderHeader();
